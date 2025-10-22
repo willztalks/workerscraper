@@ -1,13 +1,13 @@
 {
-  "name": "tiktok-scraper-worker",
+  "name": "instagram-scraper-worker",
   "version": "1.0.0",
-  "description": "Cloudflare Worker to scrape TikTok videos",
+  "description": "Cloudflare Worker to scrape Instagram videos from @willz.talks",
   "main": "worker.js",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
   },
-  "keywords": ["cloudflare", "worker", "tiktok"],
+  "keywords": ["cloudflare", "worker", "instagram", "willz.talks"],
   "author": "",
   "license": "MIT"
 }
