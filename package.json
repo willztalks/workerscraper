@@ -1,0 +1,13 @@
+{
+  "name": "tiktok-scraper-worker",
+  "version": "1.0.0",
+  "description": "Cloudflare Worker to scrape TikTok videos",
+  "main": "worker.js",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "keywords": ["cloudflare", "worker", "tiktok"],
+  "author": "",
+  "license": "MIT"
+}
