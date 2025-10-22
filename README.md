@@ -1,13 +1,20 @@
-# TikTok Video Scraper - Cloudflare Worker
+# Multi-Platform Content Scraper - Cloudflare Worker
 
-A simple Cloudflare Worker that fetches TikTok videos and provides download links and embeddable HTML code.
+A Cloudflare Worker that scrapes content from Instagram, TikTok, and Substack Notes. Perfect for aggregating your social media presence across multiple platforms.
+
+## Supported Platforms
+
+- **Instagram** - Latest posts (images/videos)
+- **TikTok** - Latest videos and specific video URLs
+- **Substack Notes** - Latest notes
 
 ## Features
 
-- Get the latest video from any TikTok user
-- Get specific TikTok videos by URL
+- Get latest content from all platforms in one request
+- Individual endpoints for each platform
 - Returns download links and ready-to-use HTML embed codes
 - CORS enabled for use from any website
+- Robust error handling with fallback mechanisms
 
 ## Quick Start
 
@@ -27,44 +34,107 @@ That's it! Your worker will be live at `https://tiktok-scraper.YOUR_SUBDOMAIN.wo
 
 ## Usage
 
-### Get Latest Video from User
+### Get Latest Content from All Platforms
 
 ```
-GET /?username=USERNAME
-```
-
-Example:
-```
-https://your-worker.workers.dev/?username=tiktok
-```
-
-### Get Specific Video
-
-```
-GET /?url=VIDEO_URL
+GET /latest?username=USERNAME
 ```
 
 Example:
 ```
-https://your-worker.workers.dev/?url=https://www.tiktok.com/@tiktok/video/7106594312292453675
+https://your-worker.workers.dev/latest?username=willztalks
+```
+
+This endpoint checks Instagram → TikTok → Substack in order and returns all available content.
+
+### Get Latest Instagram Post
+
+```
+GET /instagram?username=USERNAME
+```
+
+Example:
+```
+https://your-worker.workers.dev/instagram?username=willztalks
+```
+
+### Get Latest TikTok Video
+
+```
+GET /tiktok?username=USERNAME
+```
+
+Example:
+```
+https://your-worker.workers.dev/tiktok?username=willztalks
+```
+
+### Get Specific TikTok Video
+
+```
+GET /tiktok?url=VIDEO_URL
+```
+
+Example:
+```
+https://your-worker.workers.dev/tiktok?url=https://www.tiktok.com/@willztalks/video/7106594312292453675
+```
+
+### Get Latest Substack Note
+
+```
+GET /substack?username=USERNAME
+```
+
+Example:
+```
+https://your-worker.workers.dev/substack?username=willztalks
 ```
 
 ## Response Format
 
+### `/latest` Endpoint
+
+Returns content from all platforms:
+
 ```json
 {
-  "title": "Video title",
-  "author": "Author name",
-  "author_url": "https://www.tiktok.com/@username",
-  "thumbnail": "https://...",
-  "embed_html": "TikTok's official embed code",
-  "video_url": "https://www.tiktok.com/@user/video/123456789",
-  "download_url": "Direct video download URL",
-  "html_display": "Ready-to-use HTML for displaying the video",
-  "html_download_button": "HTML download button code",
-  "html_iframe": "Iframe embed alternative"
+  "instagram": {
+    "platform": "instagram",
+    "type": "video",
+    "username": "willztalks",
+    "post_url": "https://www.instagram.com/p/ABC123/",
+    "caption": "Post caption...",
+    "video_url": "https://...",
+    "thumbnail_url": "https://...",
+    "html_embed": "<blockquote class=\"instagram-media\"..."
+  },
+  "tiktok": {
+    "platform": "tiktok",
+    "title": "Video title",
+    "author": "Author name",
+    "video_url": "https://www.tiktok.com/@user/video/123",
+    "download_url": "Direct download URL",
+    "html_display": "Ready-to-use HTML"
+  },
+  "substack": {
+    "platform": "substack",
+    "username": "willztalks",
+    "note_url": "https://substack.com/@willztalks/note/...",
+    "content": "Note content...",
+    "published_date": "2025-10-22"
+  },
+  "errors": {
+    "instagram": "Error message if Instagram failed",
+    "tiktok": null,
+    "substack": null
+  }
 }
 ```
+
+### Platform-Specific Endpoints
+
+Each platform returns its own structured data with URLs, metadata, and embed codes.
 
 ## Copy-Paste HTML Examples
 
@@ -101,15 +171,29 @@ https://your-worker.workers.dev/?url=https://www.tiktok.com/@tiktok/video/710659
 ## JavaScript Example
 
 ```javascript
-// Fetch latest video from user
-const response = await fetch('https://your-worker.workers.dev/?username=tiktok');
+// Fetch latest content from all platforms
+const response = await fetch('https://your-worker.workers.dev/latest?username=willztalks');
 const data = await response.json();
 
-// Insert into your HTML
-document.getElementById('video-container').innerHTML = data.html_display;
+// Check what's available
+if (data.instagram) {
+  console.log('Latest Instagram post:', data.instagram);
+  document.getElementById('instagram-container').innerHTML = data.instagram.html_embed;
+}
 
-// Or create a download button
-document.getElementById('download-btn').href = data.download_url;
+if (data.tiktok) {
+  console.log('Latest TikTok video:', data.tiktok);
+  document.getElementById('tiktok-container').innerHTML = data.tiktok.html_display;
+}
+
+if (data.substack) {
+  console.log('Latest Substack note:', data.substack);
+  // Display Substack content
+}
+
+// Or fetch from a specific platform only
+const instagramResponse = await fetch('https://your-worker.workers.dev/instagram?username=willztalks');
+const instagramData = await instagramResponse.json();
 ```
 
 ## Complete HTML Example
@@ -168,18 +252,38 @@ Then visit `http://localhost:8787`
 
 ## Notes
 
-- TikTok may rate-limit requests. Consider adding caching (KV store) for production use.
-- Download URLs may expire after some time.
-- Some videos may have download restrictions based on user privacy settings.
-- Always respect TikTok's Terms of Service and content creators' rights.
+- **Platform changes**: Instagram, TikTok, and Substack may change their page structures without notice, which can break scraping functionality.
+- **Rate limiting**: All platforms may rate-limit requests. Consider adding caching (KV store) for production use.
+- **Download URLs**: Download URLs may expire after some time.
+- **Privacy settings**: Some content may have restrictions based on user privacy settings.
+- **Terms of Service**: Always respect each platform's Terms of Service and content creators' rights.
+- **Authentication**: This worker uses public endpoints only. Some features may require authentication which is not included.
 
 ## Troubleshooting
+
+### Instagram
+
+**Error: "Could not find video data"**: Instagram frequently changes their page structure. The worker includes multiple fallback methods, but some may break when Instagram updates their site.
+
+**Private accounts**: Only public Instagram accounts can be scraped.
+
+### TikTok
 
 **Video not found**: Make sure the username exists and has public videos.
 
 **Download URL is null**: Some videos may not allow direct downloads due to privacy settings.
 
+### Substack
+
+**No notes found**: Make sure the user has published notes (not just regular posts).
+
+**Limited data**: Substack's public API is limited. Some note details may require authentication.
+
+### General
+
 **CORS errors**: The worker includes CORS headers, but make sure you're not blocking cross-origin requests in your browser.
+
+**Rate limiting**: Platforms may rate-limit requests. Consider adding caching (KV store) for production use.
 
 ## License
 
