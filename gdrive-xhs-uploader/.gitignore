@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Downloads
+downloads/
+
+# Processed videos tracking
+processed-videos.json
+
+# Debug screenshots
+debug-*.png
+
+# Logs
+*.log
+
+# Environment files
+.env
+.env.local
